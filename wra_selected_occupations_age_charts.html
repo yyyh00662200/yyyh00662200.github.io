@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WRA 拘留營名冊：日本移民代表職業的年齡組成（堆疊長條圖）</title>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-alt: #fbfaf7;
+      --border: #e4e0d5;
+      --border-strong: #cfc9ba;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --male: #2563eb;
+      --female: #e11d48;
+      --unknown: #94a3b8;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    header.page-header {
+      margin-bottom: 20px;
+    }
+
+    header.page-header h1 {
+      margin: 0 0 6px;
+      font-size: 1.62rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    header.page-header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.93rem;
+    }
+
+    /* Upload Panel */
+    .upload-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .upload-card {
+      position: relative;
+      background: var(--surface);
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      transition: border-color 0.2s, background-color 0.2s;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .upload-card:hover,
+    .upload-card.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .upload-card.loaded {
+      border-style: solid;
+      border-color: #16a34a;
+      background: #f0fdf4;
+    }
+
+    .upload-card input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .upload-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .upload-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .badge.ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .badge.warn {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .upload-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .upload-status {
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: #0f172a;
+      min-height: 20px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-track.active {
+      display: block;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.12s linear;
+    }
+
+    .notice {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      margin-bottom: 18px;
+      display: none;
+    }
+
+    .notice.visible {
+      display: block;
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .workspace.visible {
+      display: flex;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .panel-sub {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    /* Occupation Selector */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .preset-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .btn-preset {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .btn-preset:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .selector-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .search-input {
+      flex: 1 1 260px;
+      max-width: 420px;
+      padding: 7px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+
+    .controls-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 0.86rem;
+    }
+
+    select {
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      background: #fff;
+      font-size: 0.86rem;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    .selected-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+      min-height: 28px;
+      align-items: center;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .chip button {
+      border: none;
+      background: none;
+      color: #1e40af;
+      cursor: pointer;
+      font-size: 0.95rem;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .occ-list-box {
+      max-height: 210px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 4px 12px;
+    }
+
+    .occ-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .occ-option:hover {
+      background: #efede6;
+    }
+
+    .occ-option label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .occ-option-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .occ-option-count {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    /* Legend */
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      font-size: 0.84rem;
+      margin-bottom: 10px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .legend-swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Charts */
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .bar-seg {
+      transition: opacity 0.12s;
+      cursor: pointer;
+    }
+
+    .bar-seg:hover {
+      opacity: 0.82;
+    }
+
+    .subcards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .subcards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .subcard {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: var(--surface-alt);
+    }
+
+    .subcard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .subcard-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .subcard-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    /* Tooltip */
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      max-width: 350px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+      display: none;
+    }
+
+    .tooltip-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #fff;
+    }
+
+    .tooltip-sub {
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <h1>WRA 拘留營名冊：日本移民代表職業之年齡組成（堆疊長條圖）</h1>
+      <p>純瀏覽器端即時解析，篩選日裔人口並以 1942 年為年齡基準（1942 - 出生年）。您可點選勾選任兩個以上課本提及的日本移民職業，即時比較其年齡組成與逐歲分布。</p>
+    </header>
+
+    <!-- Upload Panel -->
+    <section class="upload-panel" aria-label="資料上傳區">
+      <div class="upload-card" id="dataDropZone">
+        <input type="file" id="dataFileInput" accept=".csv,text/csv" />
+        <div class="upload-header">
+          <span class="upload-title">1. 上傳名冊資料檔（CSV）</span>
+          <span class="badge" id="dataBadge">尚未上傳</span>
+        </div>
+        <div class="upload-desc">點選此欄位或拖曳檔案，上傳 <code>wra_拘留營名冊.csv</code></div>
+        <div class="upload-status" id="dataStatus">等待選擇檔案...</div>
+        <div class="progress-track" id="dataProgressTrack">
+          <div class="progress-fill" id="dataProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="upload-card" id="codebookDropZone">
+        <input type="file" id="codebookFileInput" accept=".csv,text/csv" />
+        <div class="upload-header">
+          <span class="upload-title">2. 上傳職業代碼對照表（cl_251.csv）</span>
+          <span class="badge" id="codebookBadge">尚未上傳</span>
+        </div>
+        <div class="upload-desc">點選此欄位或拖曳檔案，上傳 <code>cl_251.csv</code> 以對照職業名稱</div>
+        <div class="upload-status" id="codebookStatus">等待選擇檔案...</div>
+      </div>
+    </section>
+
+    <div class="notice" id="codebookNotice">
+      已載入名冊資料，請點選上方右側欄位上傳 <code>cl_251.csv</code> 以顯示完整職業名稱；尚未上傳前暫以原始代碼呈現。
+    </div>
+
+    <!-- Empty State -->
+    <section class="empty-state" id="emptyState">
+      <h2>請先於上方欄位上傳名冊資料檔與 <code>cl_251.csv</code></h2>
+      <p>載入後將自動預設多組課本常見的日本移民職業（您也可自由搜尋並勾選任意 2 個以上職業），立即產生堆疊長條圖。</p>
+    </section>
+
+    <!-- Interactive Workspace -->
+    <main class="workspace" id="workspace">
+      <!-- Occupation Picker -->
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">挑選要比較年齡組成的職業（至少勾選 2 個）</h2>
+            <div class="panel-sub" id="occSummaryText">載入中...</div>
+          </div>
+          <div class="controls-inline">
+            <label for="occFieldSelect"><strong>職業欄位：</strong></label>
+            <select id="occFieldSelect">
+              <option value="qual1" selected>主要經歷職業 (w_occupqual1)</option>
+              <option value="potn1">潛在技能職業 (w_occuppotn1)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <span class="preset-label">快速套用課本經典組合：</span>
+          <button type="button" class="btn-preset" data-preset="classic_issei">第一代移民代表（菜農／園丁／旅館餐廳／零售商／漁民）</button>
+          <button type="button" class="btn-preset" data-preset="generational">跨世代職業對比（菜農／園丁／洗衣業／門市銷售／家務女傭）</button>
+          <button type="button" class="btn-preset" data-preset="agriculture">農業與園藝專題（蔬菜農工／水果農工／商品菜農／果農／花卉苗圃／園丁）</button>
+          <button type="button" class="btn-preset" data-preset="clear">清空重選</button>
+        </div>
+
+        <div class="selected-chips" id="selectedChips"></div>
+
+        <div class="selector-toolbar">
+          <input type="text" class="search-input" id="occSearchInput" placeholder="搜尋職業名稱或代碼（例如：Truck, Garden, Fish, Laund, Hotel, Sales）..." />
+          <span class="panel-sub" id="selectionWarning" style="color:#b45309;font-weight:600;display:none;">請至少選擇 2 個職業以進行比較</span>
+        </div>
+
+        <div class="occ-list-box" id="occListBox"></div>
+      </section>
+
+      <!-- Chart 1: Age Group Composition per Selected Occupation -->
+      <section class="panel" id="chart1Panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">圖表一：各選定職業的「年齡層組成」堆疊長條圖</h2>
+            <div class="panel-sub">比較不同職業是由哪些年齡層構成（直觀對比青壯年二世與中老年一世的職業結構）</div>
+          </div>
+          <div class="controls-inline">
+            <label for="chart1Mode">顯示模式：</label>
+            <select id="chart1Mode">
+              <option value="pct" selected>100% 比例堆疊（看年齡組成）</option>
+              <option value="count">實際人數堆疊（看人數規模）</option>
+            </select>
+          </div>
+        </div>
+        <div class="legend-items" id="ageLegend"></div>
+        <div id="chart1Container"></div>
+      </section>
+
+      <!-- Chart 2: Age Distribution Stacked by Selected Occupations -->
+      <section class="panel" id="chart2Panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">圖表二：逐歲年齡（14–80 歲）在選定職業中的堆疊分布</h2>
+            <div class="panel-sub">以單一年齡為橫軸，觀察各歲數人口在這些職業間的消長變化</div>
+          </div>
+          <div class="controls-inline">
+            <label for="chart2Mode">顯示模式：</label>
+            <select id="chart2Mode">
+              <option value="count" selected>實際人數堆疊</option>
+              <option value="pct">100% 職業占比堆疊</option>
+            </select>
+          </div>
+        </div>
+        <div class="legend-items" id="occLegend"></div>
+        <div id="chart2Container"></div>
+      </section>
+
+      <!-- Chart 3: Individual Occupation Cards (Age x Gender) -->
+      <section class="panel" id="chart3Panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">圖表三：各選定職業的逐歲年齡 × 性別明細（每職業一張堆疊長條圖）</h2>
+            <div class="panel-sub">呈現單一職業從 14 到 80 歲的男女年齡金字塔／分布特徵</div>
+          </div>
+          <div class="legend-items" style="margin-bottom:0;">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--male)"></span>男性 (M)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--female)"></span>女性 (F)</span>
+          </div>
+        </div>
+        <div class="subcards-grid" id="chart3Container"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    (function () {
+      const EXCEL_MONTHS = {
+        Jan: "1", Feb: "2", Mar: "3", Apr: "4", May: "5", Jun: "6",
+        Jul: "7", Aug: "8", Sep: "9", Oct: "10", Nov: "11", Dec: "12"
+      };
+
+      const AGE_GROUPS = [
+        { key: "0_19", label: "19 歲以下", min: 0, max: 19, color: "#0ea5e9" },
+        { key: "20_29", label: "20–29 歲", min: 20, max: 29, color: "#2563eb" },
+        { key: "30_39", label: "30–39 歲", min: 30, max: 39, color: "#7c3aed" },
+        { key: "40_49", label: "40–49 歲", min: 40, max: 49, color: "#d97706" },
+        { key: "50_59", label: "50–59 歲", min: 50, max: 59, color: "#ea580c" },
+        { key: "60_plus", label: "60 歲以上", min: 60, max: 120, color: "#be123c" }
+      ];
+
+      const OCC_PALETTE = [
+        "#2563eb", "#0d9488", "#d97706", "#e11d48", "#7c3aed",
+        "#059669", "#ea580c", "#0284c7", "#9333ea", "#65a30d",
+        "#db2777", "#4f46e5"
+      ];
+
+      const PRESETS = {
+        classic_issei: [
+          "Truck Farmers",
+          "Gardeners and Grounds Keepers, Parks, Cemetaries, Etc.",
+          "Hotel and Restaurant Managers",
+          "Retail Managers",
+          "Fishermen and Oystermen"
+        ],
+        generational: [
+          "Truck Farmers",
+          "Gardeners and Grounds Keepers, Parks, Cemetaries, Etc.",
+          "Semiskilled Occupations in Laundering, Cleaning, Dyeing, and Pressing Apparel and Other Articles",
+          "Sales Clerks",
+          "Maids, General"
+        ],
+        agriculture: [
+          "Farm Hands, Vegetable",
+          "Farm Hands, Fruit",
+          "Truck Farmers",
+          "Fruit Farmers",
+          "Nursery Operators and Flower Growers",
+          "Gardeners and Grounds Keepers, Parks, Cemetaries, Etc."
+        ],
+        clear: []
+      };
+
+      const state = {
+        records: [], // { age, g, q1, p1 }
+        codebook: new Map(),
+        codebookLoaded: false,
+        dataLoaded: false,
+        catalog: [], // [{ label, count, codes: Set }]
+        selected: new Set(),
+        hasAppliedDefault: false
+      };
+
+      // DOM refs
+      const dataFileInput = document.getElementById("dataFileInput");
+      const codebookFileInput = document.getElementById("codebookFileInput");
+      const dataDropZone = document.getElementById("dataDropZone");
+      const codebookDropZone = document.getElementById("codebookDropZone");
+      const dataBadge = document.getElementById("dataBadge");
+      const codebookBadge = document.getElementById("codebookBadge");
+      const dataStatus = document.getElementById("dataStatus");
+      const codebookStatus = document.getElementById("codebookStatus");
+      const dataProgressTrack = document.getElementById("dataProgressTrack");
+      const dataProgressFill = document.getElementById("dataProgressFill");
+      const codebookNotice = document.getElementById("codebookNotice");
+      const emptyState = document.getElementById("emptyState");
+      const workspace = document.getElementById("workspace");
+
+      const occFieldSelect = document.getElementById("occFieldSelect");
+      const occSearchInput = document.getElementById("occSearchInput");
+      const occListBox = document.getElementById("occListBox");
+      const selectedChips = document.getElementById("selectedChips");
+      const occSummaryText = document.getElementById("occSummaryText");
+      const selectionWarning = document.getElementById("selectionWarning");
+
+      const chart1Mode = document.getElementById("chart1Mode");
+      const chart2Mode = document.getElementById("chart2Mode");
+      const ageLegend = document.getElementById("ageLegend");
+      const occLegend = document.getElementById("occLegend");
+      const chart1Container = document.getElementById("chart1Container");
+      const chart2Container = document.getElementById("chart2Container");
+      const chart3Container = document.getElementById("chart3Container");
+      const tooltip = document.getElementById("tooltip");
+
+      function bindDropFeedback(zone) {
+        ["dragenter", "dragover"].forEach((evt) => {
+          zone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            zone.classList.add("dragover");
+          });
+        });
+        ["dragleave", "drop"].forEach((evt) => {
+          zone.addEventListener(evt, () => zone.classList.remove("dragover"));
+        });
+      }
+      bindDropFeedback(dataDropZone);
+      bindDropFeedback(codebookDropZone);
+
+      function parseFullCsv(text) {
+        if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+        const rows = [];
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (i + 1 < text.length && text[i + 1] === '"') {
+                field += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ",") {
+              row.push(field);
+              field = "";
+            } else if (ch === "\n") {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = "";
+            } else if (ch !== "\r") {
+              field += ch;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      async function parseLargeCsvStream(file, onHeader, onRow, onProgress) {
+        const CHUNK_SIZE = 2 * 1024 * 1024;
+        const decoder = new TextDecoder("utf-8");
+        let offset = 0;
+        let headerParsed = false;
+        let isFirstChunk = true;
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+
+        while (offset < file.size) {
+          const slice = file.slice(offset, offset + CHUNK_SIZE);
+          const buffer = await slice.arrayBuffer();
+          const isLast = offset + CHUNK_SIZE >= file.size;
+          let chunk = decoder.decode(buffer, { stream: !isLast });
+
+          if (isFirstChunk) {
+            isFirstChunk = false;
+            if (chunk.charCodeAt(0) === 0xfeff) chunk = chunk.slice(1);
+          }
+
+          for (let i = 0; i < chunk.length; i++) {
+            const ch = chunk[i];
+            if (inQuotes) {
+              if (ch === '"') {
+                if (i + 1 < chunk.length && chunk[i + 1] === '"') {
+                  field += '"';
+                  i++;
+                } else {
+                  inQuotes = false;
+                }
+              } else {
+                field += ch;
+              }
+            } else {
+              if (ch === '"') {
+                inQuotes = true;
+              } else if (ch === ",") {
+                row.push(field);
+                field = "";
+              } else if (ch === "\n") {
+                row.push(field);
+                if (!headerParsed) {
+                  headerParsed = true;
+                  onHeader(row);
+                } else {
+                  onRow(row);
+                }
+                row = [];
+                field = "";
+              } else if (ch !== "\r") {
+                field += ch;
+              }
+            }
+          }
+
+          offset += CHUNK_SIZE;
+          onProgress(Math.min(100, Math.round((offset / file.size) * 100)));
+          await new Promise((r) => setTimeout(r, 0));
+        }
+
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          if (!headerParsed) onHeader(row);
+          else onRow(row);
+        }
+      }
+
+      codebookFileInput.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        try {
+          const text = await file.text();
+          const rows = parseFullCsv(text);
+          if (rows.length < 2) throw new Error("檔案內容為空或格式不正確");
+
+          const headers = rows[0].map((h) => h.trim().toLowerCase());
+          const codeIdx = headers.indexOf("code");
+          const meaningIdx = headers.indexOf("meaning");
+          if (codeIdx === -1 || meaningIdx === -1) {
+            throw new Error("找不到 Code 或 Meaning 欄位，請確認是否為 cl_251.csv");
+          }
+
+          const map = new Map();
+          const meaningsSet = new Set();
+
+          for (let i = 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r || r.length <= Math.max(codeIdx, meaningIdx)) continue;
+            const code = (r[codeIdx] || "").trim();
+            const meaning = (r[meaningIdx] || "").trim();
+            if (!code || !meaning) continue;
+            map.set(code, meaning);
+            meaningsSet.add(meaning);
+            if (/^\d+$/.test(code) && code.length < 3) {
+              const padded = code.padStart(3, "0");
+              if (!map.has(padded)) map.set(padded, meaning);
+              const stripped = String(parseInt(code, 10));
+              if (!map.has(stripped)) map.set(stripped, meaning);
+            }
+          }
+
+          state.codebook = map;
+          state.codebookLoaded = true;
+          state.hasAppliedDefault = false;
+          codebookDropZone.classList.add("loaded");
+          codebookBadge.textContent = "已載入";
+          codebookBadge.className = "badge ok";
+          codebookStatus.textContent = `${file.name}（共 ${meaningsSet.size} 種職業名稱）`;
+          codebookNotice.classList.remove("visible");
+
+          if (state.dataLoaded) {
+            rebuildCatalogAndRender();
+          }
+        } catch (err) {
+          codebookBadge.textContent = "讀取失敗";
+          codebookBadge.className = "badge warn";
+          codebookStatus.textContent = err.message;
+        }
+      });
+
+      dataFileInput.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        dataDropZone.classList.remove("loaded");
+        dataBadge.textContent = "解析中...";
+        dataBadge.className = "badge warn";
+        dataProgressTrack.classList.add("active");
+        dataProgressFill.style.width = "0%";
+        dataStatus.textContent = `正在讀取 ${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)...`;
+
+        const records = [];
+        let totalRows = 0;
+        let colIdx = {};
+
+        try {
+          await parseLargeCsvStream(
+            file,
+            (header) => {
+              const norm = header.map((h) => h.trim().toLowerCase());
+              colIdx = {
+                birthyear: norm.indexOf("m_birthyear"),
+                gender: norm.indexOf("m_gender"),
+                ethnicity: norm.indexOf("w_ethnicity"),
+                qual1: norm.indexOf("w_occupqual1"),
+                potn1: norm.indexOf("w_occuppotn1")
+              };
+              if (colIdx.birthyear === -1 || colIdx.qual1 === -1) {
+                throw new Error("CSV 缺少必要欄位（m_birthyear 或 w_occupqual1）");
+              }
+            },
+            (row) => {
+              totalRows++;
+              if (row.length < 3) return;
+              const eth = colIdx.ethnicity !== -1 ? (row[colIdx.ethnicity] || "").trim() : "Japanese";
+              if (!eth.startsWith("Japanese")) return;
+
+              const by = parseInt((row[colIdx.birthyear] || "").trim(), 10);
+              if (Number.isNaN(by)) return;
+              const age = 1942 - by;
+              if (age < 0 || age > 110) return;
+
+              const q1 = (row[colIdx.qual1] || "").trim();
+              const p1 = colIdx.potn1 !== -1 ? (row[colIdx.potn1] || "").trim() : "";
+              if (!q1 && !p1) return;
+
+              const gRaw = colIdx.gender !== -1 ? (row[colIdx.gender] || "").trim() : "";
+              const g = gRaw === "M" ? "M" : gRaw === "F" ? "F" : "U";
+              records.push({ age, g, q1, p1 });
+            },
+            (pct) => {
+              dataProgressFill.style.width = `${pct}%`;
+              dataStatus.textContent = `解析進度 ${pct}%（已讀取 ${totalRows.toLocaleString()} 筆）`;
+            }
+          );
+
+          state.records = records;
+          state.dataLoaded = true;
+          state.hasAppliedDefault = false;
+
+          dataDropZone.classList.add("loaded");
+          dataBadge.textContent = "已載入";
+          dataBadge.className = "badge ok";
+          dataProgressTrack.classList.remove("active");
+          dataStatus.textContent = `${file.name}（總計 ${totalRows.toLocaleString()} 筆，具職業紀錄之日裔 ${records.length.toLocaleString()} 筆）`;
+
+          rebuildCatalogAndRender();
+        } catch (err) {
+          dataProgressTrack.classList.remove("active");
+          dataBadge.textContent = "讀取失敗";
+          dataBadge.className = "badge warn";
+          dataStatus.textContent = err.message;
+        }
+      });
+
+      function resolveLabel(rawCode) {
+        const v = rawCode.trim();
+        if (!v) return null;
+        if (!state.codebookLoaded) return `代碼 ${v}`;
+        if (state.codebook.has(v)) return state.codebook.get(v);
+        if (/^\d+$/.test(v)) {
+          const padded = v.padStart(3, "0");
+          if (state.codebook.has(padded)) return state.codebook.get(padded);
+        }
+        if (v.includes("-")) {
+          const parts = v.split("-");
+          if (parts.length === 2 && EXCEL_MONTHS[parts[1]]) {
+            const restored = `${EXCEL_MONTHS[parts[1]]}-${parts[0]}`;
+            if (state.codebook.has(restored)) return state.codebook.get(restored);
+            return `[未收錄代碼: ${v}]`;
+          }
+        }
+        return `[未收錄代碼: ${v}]`;
+      }
+
+      function rebuildCatalogAndRender() {
+        emptyState.style.display = "none";
+        workspace.classList.add("visible");
+        codebookNotice.classList.toggle("visible", !state.codebookLoaded);
+
+        const field = occFieldSelect.value;
+        const map = new Map();
+
+        for (let i = 0; i < state.records.length; i++) {
+          const rec = state.records[i];
+          const raw = field === "qual1" ? rec.q1 : rec.p1;
+          if (!raw) continue;
+          const label = resolveLabel(raw);
+          if (!label) continue;
+
+          let item = map.get(label);
+          if (!item) {
+            item = { label, count: 0, codes: new Set() };
+            map.set(label, item);
+          }
+          item.count++;
+          item.codes.add(raw);
+        }
+
+        state.catalog = Array.from(map.values()).sort((a, b) => b.count - a.count);
+
+        if (!state.hasAppliedDefault) {
+          state.selected.clear();
+          const available = new Set(state.catalog.map((c) => c.label));
+          const presetMatches = PRESETS.classic_issei.filter((name) => available.has(name));
+          if (presetMatches.length >= 2) {
+            presetMatches.forEach((n) => state.selected.add(n));
+          } else {
+            state.catalog.slice(0, 5).forEach((c) => state.selected.add(c.label));
+          }
+          state.hasAppliedDefault = true;
+        } else {
+          // Prune selections not in current catalog
+          const available = new Set(state.catalog.map((c) => c.label));
+          for (const s of Array.from(state.selected)) {
+            if (!available.has(s)) state.selected.delete(s);
+          }
+        }
+
+        renderSelectorUI();
+        renderAllCharts();
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function truncateText(str, maxLen) {
+        return str.length > maxLen ? str.slice(0, maxLen - 1) + "…" : str;
+      }
+
+      function renderSelectorUI() {
+        occSummaryText.textContent = `目前資料共有 ${state.catalog.length} 種職業（已選 ${state.selected.size} 種）`;
+        selectionWarning.style.display = state.selected.size < 2 ? "inline" : "none";
+
+        // Selected chips
+        selectedChips.innerHTML = "";
+        if (state.selected.size === 0) {
+          selectedChips.innerHTML = `<span class="panel-sub">尚未選擇任何職業，請從下方清單勾選或點擊上方預設組合。</span>`;
+        } else {
+          Array.from(state.selected).forEach((label) => {
+            const chip = document.createElement("span");
+            chip.className = "chip";
+            chip.innerHTML = `${escapeHtml(truncateText(label, 42))} <button type="button" title="移除">×</button>`;
+            chip.querySelector("button").addEventListener("click", () => {
+              state.selected.delete(label);
+              renderSelectorUI();
+              renderAllCharts();
+            });
+            selectedChips.appendChild(chip);
+          });
+        }
+
+        // Filtered checklist
+        const kw = occSearchInput.value.trim().toLowerCase();
+        occListBox.innerHTML = "";
+        const frag = document.createDocumentFragment();
+        let shown = 0;
+
+        for (let i = 0; i < state.catalog.length; i++) {
+          const item = state.catalog[i];
+          const codesStr = Array.from(item.codes).join(",");
+          if (kw && !item.label.toLowerCase().includes(kw) && !codesStr.toLowerCase().includes(kw)) {
+            continue;
+          }
+          shown++;
+          const div = document.createElement("div");
+          div.className = "occ-option";
+          const checked = state.selected.has(item.label) ? "checked" : "";
+          div.innerHTML = `
+            <label title="${escapeHtml(item.label)} (代碼: ${escapeHtml(codesStr)})">
+              <input type="checkbox" ${checked} />
+              <span class="occ-option-name">${escapeHtml(item.label)}</span>
+            </label>
+            <span class="occ-option-count">${item.count.toLocaleString()} 人</span>
+          `;
+          div.querySelector("input").addEventListener("change", (evt) => {
+            if (evt.target.checked) state.selected.add(item.label);
+            else state.selected.delete(item.label);
+            renderSelectorUI();
+            renderAllCharts();
+          });
+          frag.appendChild(div);
+        }
+
+        if (shown === 0) {
+          occListBox.innerHTML = `<div class="panel-sub" style="padding:8px;">找不到符合「${escapeHtml(kw)}」的職業</div>`;
+        } else {
+          occListBox.appendChild(frag);
+        }
+      }
+
+      function renderAllCharts() {
+        const selectedList = Array.from(state.selected);
+        if (selectedList.length < 2) {
+          const msg = `<div class="panel-sub" style="padding:18px 0;">請至少勾選 <strong>2 個</strong>職業以繪製比較堆疊長條圖。</div>`;
+          chart1Container.innerHTML = msg;
+          chart2Container.innerHTML = msg;
+          chart3Container.innerHTML = msg;
+          ageLegend.innerHTML = "";
+          occLegend.innerHTML = "";
+          return;
+        }
+
+        const field = occFieldSelect.value;
+        const selectedSet = new Set(selectedList);
+
+        // Build stats per selected occupation
+        const occStats = new Map();
+        selectedList.forEach((label, idx) => {
+          const ageGroupMap = {};
+          AGE_GROUPS.forEach((g) => (ageGroupMap[g.key] = 0));
+          occStats.set(label, {
+            label,
+            color: OCC_PALETTE[idx % OCC_PALETTE.length],
+            total: 0,
+            ageSum: 0,
+            agesList: [],
+            ageGroups: ageGroupMap,
+            byAgeGender: new Map() // age -> { M, F, U, total }
+          });
+        });
+
+        for (let i = 0; i < state.records.length; i++) {
+          const rec = state.records[i];
+          const raw = field === "qual1" ? rec.q1 : rec.p1;
+          if (!raw) continue;
+          const label = resolveLabel(raw);
+          if (!label || !selectedSet.has(label)) continue;
+
+          const st = occStats.get(label);
+          st.total++;
+          st.ageSum += rec.age;
+          st.agesList.push(rec.age);
+
+          for (const grp of AGE_GROUPS) {
+            if (rec.age >= grp.min && rec.age <= grp.max) {
+              st.ageGroups[grp.key]++;
+              break;
+            }
+          }
+
+          let ag = st.byAgeGender.get(rec.age);
+          if (!ag) {
+            ag = { M: 0, F: 0, U: 0, total: 0 };
+            st.byAgeGender.set(rec.age, ag);
+          }
+          ag[rec.g]++;
+          ag.total++;
+        }
+
+        renderChart1(selectedList.map((l) => occStats.get(l)));
+        renderChart2(selectedList.map((l) => occStats.get(l)));
+        renderChart3(selectedList.map((l) => occStats.get(l)));
+      }
+
+      // Chart 1: Horizontal stacked bar chart (Occupation -> Age Group composition)
+      function renderChart1(statsList) {
+        ageLegend.innerHTML = AGE_GROUPS.map(
+          (g) => `<span class="legend-item"><span class="legend-swatch" style="background:${g.color}"></span>${g.label}</span>`
+        ).join("");
+
+        const mode = chart1Mode.value; // pct | count
+        const maxTotal = Math.max(...statsList.map((s) => s.total), 1);
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svgWidth = 1080;
+        const labelX = 340;
+        const barMaxW = 600;
+        const rowH = 40;
+        const barH = 22;
+        const topPad = 14;
+        const bottomPad = 28;
+        const svgHeight = topPad + statsList.length * rowH + bottomPad;
+
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("viewBox", `0 0 ${svgWidth} ${svgHeight}`);
+        svg.setAttribute("class", "chart-svg");
+
+        // X grid lines
+        const ticks = mode === "pct" ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.25, 0.5, 0.75, 1];
+        ticks.forEach((t) => {
+          const x = labelX + t * barMaxW;
+          const line = document.createElementNS(svgNS, "line");
+          line.setAttribute("x1", x.toFixed(1));
+          line.setAttribute("y1", "4");
+          line.setAttribute("x2", x.toFixed(1));
+          line.setAttribute("y2", String(topPad + statsList.length * rowH));
+          line.setAttribute("stroke", t === 0 ? "#cbd5e1" : "#f1efe9");
+          line.setAttribute("stroke-width", "1");
+          svg.appendChild(line);
+
+          const lbl = document.createElementNS(svgNS, "text");
+          lbl.setAttribute("x", x.toFixed(1));
+          lbl.setAttribute("y", String(svgHeight - 8));
+          lbl.setAttribute("text-anchor", "middle");
+          lbl.setAttribute("font-size", "11");
+          lbl.setAttribute("fill", "#64748b");
+          lbl.textContent = mode === "pct" ? `${Math.round(t * 100)}%` : Math.round(t * maxTotal).toLocaleString();
+          svg.appendChild(lbl);
+        });
+
+        statsList.forEach((st, idx) => {
+          const y = topPad + idx * rowH;
+          const barY = y + (rowH - barH) / 2;
+
+          const text = document.createElementNS(svgNS, "text");
+          text.setAttribute("x", String(labelX - 10));
+          text.setAttribute("y", String(barY + 15));
+          text.setAttribute("text-anchor", "end");
+          text.setAttribute("font-size", "12.5");
+          text.setAttribute("font-weight", "600");
+          text.setAttribute("fill", "#1e293b");
+          text.textContent = truncateText(st.label, 42);
+          const tTitle = document.createElementNS(svgNS, "title");
+          tTitle.textContent = st.label;
+          text.appendChild(tTitle);
+          svg.appendChild(text);
+
+          const rowTotalW = mode === "pct" ? barMaxW : (st.total / maxTotal) * barMaxW;
+          let curX = labelX;
+
+          const breakdown = AGE_GROUPS.map((g) => {
+            const c = st.ageGroups[g.key] || 0;
+            const p = st.total > 0 ? ((c / st.total) * 100).toFixed(1) : "0.0";
+            return { label: g.label, count: c, pct: p, color: g.color };
+          });
+
+          AGE_GROUPS.forEach((g) => {
+            const c = st.ageGroups[g.key] || 0;
+            if (c <= 0 || st.total <= 0) return;
+            const segW = (c / st.total) * rowTotalW;
+
+            const rect = document.createElementNS(svgNS, "rect");
+            rect.setAttribute("x", curX.toFixed(2));
+            rect.setAttribute("y", String(barY));
+            rect.setAttribute("width", Math.max(segW, 1).toFixed(2));
+            rect.setAttribute("height", String(barH));
+            rect.setAttribute("fill", g.color);
+            rect.setAttribute("class", "bar-seg");
+
+            rect.addEventListener("mousemove", (evt) => {
+              const avgAge = st.total > 0 ? (st.ageSum / st.total).toFixed(1) : "-";
+              showTooltip(evt, {
+                title: st.label,
+                sub: `總人數 ${st.total.toLocaleString()} 人 ｜ 平均年齡 ${avgAge} 歲`,
+                rows: breakdown.filter((b) => b.count > 0)
+              });
+            });
+            rect.addEventListener("mouseleave", hideTooltip);
+            svg.appendChild(rect);
+
+            // Show % label inside wide segments
+            const pct = (c / st.total) * 100;
+            if (segW >= 34) {
+              const segTxt = document.createElementNS(svgNS, "text");
+              segTxt.setAttribute("x", (curX + segW / 2).toFixed(1));
+              segTxt.setAttribute("y", String(barY + 15));
+              segTxt.setAttribute("text-anchor", "middle");
+              segTxt.setAttribute("font-size", "10.5");
+              segTxt.setAttribute("font-weight", "700");
+              segTxt.setAttribute("fill", "#ffffff");
+              segTxt.style.pointerEvents = "none";
+              segTxt.textContent = `${pct.toFixed(0)}%`;
+              svg.appendChild(segTxt);
+            }
+
+            curX += segW;
+          });
+
+          const avgAge = st.total > 0 ? (st.ageSum / st.total).toFixed(1) : "-";
+          const infoTxt = document.createElementNS(svgNS, "text");
+          infoTxt.setAttribute("x", String(labelX + rowTotalW + 10));
+          infoTxt.setAttribute("y", String(barY + 15));
+          infoTxt.setAttribute("font-size", "11.5");
+          infoTxt.setAttribute("font-weight", "600");
+          infoTxt.setAttribute("fill", "#475569");
+          infoTxt.textContent = `${st.total.toLocaleString()} 人（均齡 ${avgAge}）`;
+          svg.appendChild(infoTxt);
+        });
+
+        chart1Container.innerHTML = "";
+        chart1Container.appendChild(svg);
+      }
+
+      // Chart 2: Vertical stacked bar chart across single ages (14 to 80)
+      function renderChart2(statsList) {
+        occLegend.innerHTML = statsList
+          .map(
+            (s) =>
+              `<span class="legend-item"><span class="legend-swatch" style="background:${s.color}"></span>${escapeHtml(truncateText(s.label, 38))}</span>`
+          )
+          .join("");
+
+        const mode = chart2Mode.value; // count | pct
+        const minAge = 14;
+        const maxAge = 80;
+        const ages = [];
+        for (let a = minAge; a <= maxAge; a++) ages.push(a);
+
+        // Precompute per-age totals
+        let maxAgeSum = 1;
+        const ageData = ages.map((age) => {
+          let sum = 0;
+          const items = statsList.map((st) => {
+            const c = st.byAgeGender.get(age)?.total || 0;
+            sum += c;
+            return { label: st.label, color: st.color, count: c };
+          });
+          if (sum > maxAgeSum) maxAgeSum = sum;
+          return { age, sum, items };
+        });
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svgWidth = 1080;
+        const svgHeight = 320;
+        const leftPad = 50;
+        const rightPad = 18;
+        const topPad = 16;
+        const bottomPad = 36;
+        const plotW = svgWidth - leftPad - rightPad;
+        const plotH = svgHeight - topPad - bottomPad;
+        const stepW = plotW / ages.length;
+        const barW = Math.max(4, stepW - 2.5);
+
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("viewBox", `0 0 ${svgWidth} ${svgHeight}`);
+        svg.setAttribute("class", "chart-svg");
+
+        // Y grid lines
+        [0, 0.25, 0.5, 0.75, 1].forEach((t) => {
+          const y = topPad + (1 - t) * plotH;
+          const line = document.createElementNS(svgNS, "line");
+          line.setAttribute("x1", String(leftPad));
+          line.setAttribute("y1", y.toFixed(1));
+          line.setAttribute("x2", String(leftPad + plotW));
+          line.setAttribute("y2", y.toFixed(1));
+          line.setAttribute("stroke", t === 0 ? "#cbd5e1" : "#f1efe9");
+          line.setAttribute("stroke-width", "1");
+          svg.appendChild(line);
+
+          const lbl = document.createElementNS(svgNS, "text");
+          lbl.setAttribute("x", String(leftPad - 7));
+          lbl.setAttribute("y", (y + 4).toFixed(1));
+          lbl.setAttribute("text-anchor", "end");
+          lbl.setAttribute("font-size", "10.5");
+          lbl.setAttribute("fill", "#64748b");
+          lbl.textContent = mode === "pct" ? `${Math.round(t * 100)}%` : Math.round(t * maxAgeSum).toLocaleString();
+          svg.appendChild(lbl);
+        });
+
+        ageData.forEach((d, idx) => {
+          const x = leftPad + idx * stepW + (stepW - barW) / 2;
+
+          if (d.age % 5 === 0 || d.age === 14) {
+            const xLbl = document.createElementNS(svgNS, "text");
+            xLbl.setAttribute("x", (x + barW / 2).toFixed(1));
+            xLbl.setAttribute("y", String(topPad + plotH + 16));
+            xLbl.setAttribute("text-anchor", "middle");
+            xLbl.setAttribute("font-size", "10.5");
+            xLbl.setAttribute("fill", "#475569");
+            xLbl.textContent = `${d.age}`;
+            svg.appendChild(xLbl);
+          }
+
+          if (d.sum <= 0) return;
+
+          const totalH = mode === "pct" ? plotH : (d.sum / maxAgeSum) * plotH;
+          let curY = topPad + plotH;
+
+          const rows = d.items
+            .filter((it) => it.count > 0)
+            .map((it) => ({
+              label: truncateText(it.label, 34),
+              count: it.count,
+              pct: ((it.count / d.sum) * 100).toFixed(1),
+              color: it.color
+            }));
+
+          d.items.forEach((it) => {
+            if (it.count <= 0) return;
+            const segH = (it.count / d.sum) * totalH;
+            curY -= segH;
+
+            const rect = document.createElementNS(svgNS, "rect");
+            rect.setAttribute("x", x.toFixed(2));
+            rect.setAttribute("y", curY.toFixed(2));
+            rect.setAttribute("width", barW.toFixed(2));
+            rect.setAttribute("height", Math.max(segH, 1).toFixed(2));
+            rect.setAttribute("fill", it.color);
+            rect.setAttribute("class", "bar-seg");
+
+            rect.addEventListener("mousemove", (evt) => {
+              showTooltip(evt, {
+                title: `${d.age} 歲（${1942 - d.age} 年生）`,
+                sub: `選定職業合計 ${d.sum.toLocaleString()} 人`,
+                rows
+              });
+            });
+            rect.addEventListener("mouseleave", hideTooltip);
+            svg.appendChild(rect);
+          });
+        });
+
+        const axisTitle = document.createElementNS(svgNS, "text");
+        axisTitle.setAttribute("x", String(leftPad + plotW / 2));
+        axisTitle.setAttribute("y", String(svgHeight - 4));
+        axisTitle.setAttribute("text-anchor", "middle");
+        axisTitle.setAttribute("font-size", "11");
+        axisTitle.setAttribute("fill", "#64748b");
+        axisTitle.textContent = "年齡（歲，1942 年基準）";
+        svg.appendChild(axisTitle);
+
+        chart2Container.innerHTML = "";
+        chart2Container.appendChild(svg);
+      }
+
+      // Chart 3: One card per selected occupation (single-age stacked by gender)
+      function renderChart3(statsList) {
+        chart3Container.innerHTML = "";
+        const frag = document.createDocumentFragment();
+        const minAge = 14;
+        const maxAge = 80;
+
+        statsList.forEach((st) => {
+          const card = document.createElement("article");
+          card.className = "subcard";
+
+          const sortedAges = st.agesList.slice().sort((a, b) => a - b);
+          const medianAge =
+            sortedAges.length > 0 ? sortedAges[Math.floor(sortedAges.length / 2)] : "-";
+          const avgAge = st.total > 0 ? (st.ageSum / st.total).toFixed(1) : "-";
+
+          const header = document.createElement("div");
+          header.className = "subcard-header";
+          header.innerHTML = `
+            <h3 class="subcard-title" title="${escapeHtml(st.label)}">${escapeHtml(truncateText(st.label, 44))}</h3>
+            <span class="subcard-meta">${st.total.toLocaleString()} 人｜均齡 ${avgAge}｜中位 ${medianAge} 歲</span>
+          `;
+          card.appendChild(header);
+
+          let maxInAge = 1;
+          for (let a = minAge; a <= maxAge; a++) {
+            const c = st.byAgeGender.get(a)?.total || 0;
+            if (c > maxInAge) maxInAge = c;
+          }
+
+          const svgNS = "http://www.w3.org/2000/svg";
+          const svgWidth = 540;
+          const svgHeight = 190;
+          const leftPad = 38;
+          const rightPad = 10;
+          const topPad = 10;
+          const bottomPad = 24;
+          const plotW = svgWidth - leftPad - rightPad;
+          const plotH = svgHeight - topPad - bottomPad;
+          const countAges = maxAge - minAge + 1;
+          const stepW = plotW / countAges;
+          const barW = Math.max(3, stepW - 1.5);
+
+          const svg = document.createElementNS(svgNS, "svg");
+          svg.setAttribute("viewBox", `0 0 ${svgWidth} ${svgHeight}`);
+          svg.setAttribute("class", "chart-svg");
+
+          [0, 0.5, 1].forEach((t) => {
+            const y = topPad + (1 - t) * plotH;
+            const line = document.createElementNS(svgNS, "line");
+            line.setAttribute("x1", String(leftPad));
+            line.setAttribute("y1", y.toFixed(1));
+            line.setAttribute("x2", String(leftPad + plotW));
+            line.setAttribute("y2", y.toFixed(1));
+            line.setAttribute("stroke", t === 0 ? "#cbd5e1" : "#e2e8f0");
+            line.setAttribute("stroke-width", "1");
+            svg.appendChild(line);
+
+            const lbl = document.createElementNS(svgNS, "text");
+            lbl.setAttribute("x", String(leftPad - 5));
+            lbl.setAttribute("y", (y + 3.5).toFixed(1));
+            lbl.setAttribute("text-anchor", "end");
+            lbl.setAttribute("font-size", "9.5");
+            lbl.setAttribute("fill", "#64748b");
+            lbl.textContent = String(Math.round(t * maxInAge));
+            svg.appendChild(lbl);
+          });
+
+          for (let a = minAge; a <= maxAge; a++) {
+            const idx = a - minAge;
+            const x = leftPad + idx * stepW + (stepW - barW) / 2;
+
+            if (a % 10 === 0 || a === 14) {
+              const xLbl = document.createElementNS(svgNS, "text");
+              xLbl.setAttribute("x", (x + barW / 2).toFixed(1));
+              xLbl.setAttribute("y", String(topPad + plotH + 14));
+              xLbl.setAttribute("text-anchor", "middle");
+              xLbl.setAttribute("font-size", "9.5");
+              xLbl.setAttribute("fill", "#64748b");
+              xLbl.textContent = `${a}`;
+              svg.appendChild(xLbl);
+            }
+
+            const ag = st.byAgeGender.get(a);
+            if (!ag || ag.total === 0) continue;
+
+            const totalH = (ag.total / maxInAge) * plotH;
+            let curY = topPad + plotH;
+
+            const segs = [
+              { key: "M", label: "男性 (M)", color: "var(--male)", count: ag.M },
+              { key: "F", label: "女性 (F)", color: "var(--female)", count: ag.F },
+              { key: "U", label: "不明", color: "var(--unknown)", count: ag.U }
+            ].filter((s) => s.count > 0);
+
+            segs.forEach((seg) => {
+              const segH = (seg.count / ag.total) * totalH;
+              curY -= segH;
+
+              const rect = document.createElementNS(svgNS, "rect");
+              rect.setAttribute("x", x.toFixed(2));
+              rect.setAttribute("y", curY.toFixed(2));
+              rect.setAttribute("width", barW.toFixed(2));
+              rect.setAttribute("height", Math.max(segH, 1).toFixed(2));
+              rect.setAttribute("fill", seg.color);
+              rect.setAttribute("class", "bar-seg");
+
+              rect.addEventListener("mousemove", (evt) => {
+                showTooltip(evt, {
+                  title: `${st.label}`,
+                  sub: `${a} 歲（${1942 - a} 年生）｜合計 ${ag.total} 人`,
+                  rows: segs.map((s) => ({
+                    label: s.label,
+                    count: s.count,
+                    pct: ((s.count / ag.total) * 100).toFixed(1),
+                    color: s.color
+                  }))
+                });
+              });
+              rect.addEventListener("mouseleave", hideTooltip);
+              svg.appendChild(rect);
+            });
+          }
+
+          card.appendChild(svg);
+          frag.appendChild(card);
+        });
+
+        chart3Container.appendChild(frag);
+      }
+
+      function showTooltip(evt, info) {
+        const rowsHtml = info.rows
+          .map(
+            (r) => `
+            <div class="tooltip-row">
+              <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${r.color};margin-right:6px;"></span>${escapeHtml(r.label)}</span>
+              <strong>${r.count.toLocaleString()} 人 (${r.pct}%)</strong>
+            </div>`
+          )
+          .join("");
+
+        tooltip.innerHTML = `
+          <div class="tooltip-title">${escapeHtml(info.title)}</div>
+          <div class="tooltip-sub">${escapeHtml(info.sub)}</div>
+          ${rowsHtml}
+        `;
+        tooltip.style.display = "block";
+
+        const pad = 14;
+        let left = evt.clientX + pad;
+        let top = evt.clientY + pad;
+        const rect = tooltip.getBoundingClientRect();
+        if (left + rect.width > window.innerWidth - 10) left = evt.clientX - rect.width - pad;
+        if (top + rect.height > window.innerHeight - 10) top = evt.clientY - rect.height - pad;
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+      }
+
+      function hideTooltip() {
+        tooltip.style.display = "none";
+      }
+
+      // Event bindings
+      occFieldSelect.addEventListener("change", () => {
+        state.hasAppliedDefault = false;
+        rebuildCatalogAndRender();
+      });
+
+      occSearchInput.addEventListener("input", renderSelectorUI);
+      chart1Mode.addEventListener("change", renderAllCharts);
+      chart2Mode.addEventListener("change", renderAllCharts);
+
+      document.querySelectorAll(".btn-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-preset");
+          const list = PRESETS[key] || [];
+          const available = new Set(state.catalog.map((c) => c.label));
+          state.selected.clear();
+          list.forEach((name) => {
+            if (available.has(name)) state.selected.add(name);
+          });
+          renderSelectorUI();
+          renderAllCharts();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
